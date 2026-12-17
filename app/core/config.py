@@ -70,7 +70,17 @@ class Settings(BaseSettings):
     RESEND_API_KEY: str | None = None
     RESEND_FROM_EMAIL: str | None = None
     RESEND_REPLY_TO: str | None = None
-    AUTH_FRONTEND_URL: str = "http://localhost:5173"
+    AUTH_FRONTEND_URL_PROD: str | None = None
+    AUTH_FRONTEND_URL_TEST: str | None = None
+    @property
+    def AUTH_FRONTEND_URL(self) -> str:
+        """URL base del frontend para los enlaces de los correos."""
+        if self.ENVIRONMENT == "production":
+            if not self.AUTH_FRONTEND_URL_PROD:
+                raise ValueError("Debe configurarse AUTH_FRONTEND_URL_PROD en producción")
+            return self.AUTH_FRONTEND_URL_PROD
+        return self.AUTH_FRONTEND_URL_TEST or "http://localhost:5173/auth"
+
     PASSWORD_RESET_TOKEN_EXPIRE_MINUTES: int = Field(default=30, gt=0)
     EMAIL_VERIFICATION_TOKEN_EXPIRE_HOURS: int = Field(default=48, gt=0)
     # =================================
@@ -142,6 +152,12 @@ class Settings(BaseSettings):
     def resolve_docs_enabled(self) -> Self:
         if self.DOCS_ENABLED is None:
             self.DOCS_ENABLED = self.DEBUG
+        return self
+
+    @model_validator(mode="after")
+    def validate_auth_frontend_url(self) -> Self:
+        # En producción falla al arrancar, no al enviar el primer correo.
+        _ = self.AUTH_FRONTEND_URL
         return self
 
     @model_validator(mode="after")

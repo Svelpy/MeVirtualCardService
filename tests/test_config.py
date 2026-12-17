@@ -47,6 +47,35 @@ def test_produccion_sin_origenes_falla():
         _ = settings.CORS_ORIGINS_LIST
 
 
+@pytest.mark.parametrize(
+    ("environment", "expected"),
+    [
+        ("production", "https://prod.example.com/auth"),
+        ("staging", "https://test.example.com/auth"),
+        ("development", "https://test.example.com/auth"),
+        ("test", "https://test.example.com/auth"),
+    ],
+)
+def test_auth_frontend_url_segun_environment(environment, expected):
+    settings = make_settings(
+        ENVIRONMENT=environment,
+        AUTH_FRONTEND_URL_PROD="https://prod.example.com/auth",
+        AUTH_FRONTEND_URL_TEST="https://test.example.com/auth",
+    )
+    assert settings.AUTH_FRONTEND_URL == expected
+
+
+def test_auth_frontend_url_test_vacia_usa_localhost():
+    settings = make_settings(ENVIRONMENT="development", AUTH_FRONTEND_URL_TEST="")
+    assert settings.AUTH_FRONTEND_URL == "http://localhost:5173/auth"
+
+
+@pytest.mark.parametrize("value", [None, ""])
+def test_produccion_sin_auth_frontend_url_no_arranca(value):
+    with pytest.raises(ValidationError, match="AUTH_FRONTEND_URL_PROD"):
+        make_settings(ENVIRONMENT="production", AUTH_FRONTEND_URL_PROD=value)
+
+
 def test_cookie_segura_fuera_de_development():
     assert make_settings(ENVIRONMENT="development").REFRESH_TOKEN_COOKIE_SECURE is False
     assert make_settings(ENVIRONMENT="production").REFRESH_TOKEN_COOKIE_SECURE is True

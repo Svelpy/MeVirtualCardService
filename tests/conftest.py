@@ -46,6 +46,7 @@ def make_settings(**overrides: object) -> Settings:
         "SECRET_KEY": "s" * 32,
         "CSRF_SECRET_KEY": "c" * 32,
         "PROD_ORIGINS": "https://app.example.com",
+        "AUTH_FRONTEND_URL_PROD": "https://app.example.com/auth",
     }
     values.update(overrides)
     return Settings(**values)
